@@ -32,7 +32,11 @@ jobs:
       - run: composer install --no-interaction --no-progress --prefer-dist
         if: ${{ !matrix.lowest }}
 
-      - run: composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
+      # The bundle's own dependencies at their lowest, the test tools at their latest: the early PHPUnit 12.5
+      # releases fail every kernel test with "did not remove its own exception handlers".
+      - run: |
+          composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
+          composer update 'phpunit/*' 'phpstan/*' --with-dependencies --no-interaction --no-progress --prefer-dist
         if: ${{ matrix.lowest }}
 
       - run: composer qa
