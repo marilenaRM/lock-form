@@ -18,7 +18,7 @@ side by side: `cd demo && docker compose up --build`.
 composer require lock-form/form-concurrency
 ```
 
-It needs PHP 8.3 or later and Symfony 7.3 or later. In an application using Symfony Flex the bundle is
+It needs PHP 8.3 or later and Symfony 7.4.24 or later. In an application using Symfony Flex the bundle is
 enabled for you; otherwise, add it to `config/bundles.php` as shown below.
 
 ## Usage
