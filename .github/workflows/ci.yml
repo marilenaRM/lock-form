@@ -36,11 +36,6 @@ jobs:
         if: ${{ matrix.lowest }}
 
       - run: composer qa
-        if: ${{ !matrix.lowest }}
-
-      # Only the tests: PHPStan reads the types of the lowest versions, stricter than their behaviour.
-      - run: composer test
-        if: ${{ matrix.lowest }}
 
   demo:
     name: Demo application
