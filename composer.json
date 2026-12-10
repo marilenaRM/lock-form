@@ -2,7 +2,26 @@
     "name": "lock-form/form-concurrency",
     "description": "Detects concurrent edits on Symfony forms with an automatic, storage-agnostic fingerprint token",
     "type": "symfony-bundle",
+    "keywords": [
+        "symfony",
+        "symfony-bundle",
+        "form",
+        "concurrency",
+        "optimistic-locking",
+        "conflict"
+    ],
+    "homepage": "https://github.com/marilenaRM/lock-form",
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Marilena Ruffelaere",
+            "homepage": "https://github.com/marilenaRM"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/marilenaRM/lock-form/issues",
+        "source": "https://github.com/marilenaRM/lock-form"
+    },
     "require": {
         "php": ">=8.3",
         "symfony/config": "^7.3",

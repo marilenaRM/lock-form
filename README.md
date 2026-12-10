@@ -12,6 +12,15 @@ The reasoning, the options that were considered and the limits are in [docs/desi
 To see it working, [`demo/`](demo/README.md) is a small back-office where two people edit the same product
 side by side: `cd demo && docker compose up --build`.
 
+## Installation
+
+```bash
+composer require lock-form/form-concurrency
+```
+
+It needs PHP 8.3 or later and Symfony 7.3 or later. In an application using Symfony Flex the bundle is
+enabled for you; otherwise, add it to `config/bundles.php` as shown below.
+
 ## Usage
 
 Enable the bundle:
