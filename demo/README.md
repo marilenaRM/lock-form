@@ -84,7 +84,20 @@ session, against a real SQLite database. They run in the demo image, since the P
 docker compose run --rm demo composer qa
 ```
 
-`e2e/record.mjs` plays the main scenario in Chromium, protection off then on (with Alice acknowledging the
+The end-to-end tests (`e2e/tests/`) play the same scenarios in Chromium, against the running demo: the
+classic forms with the protection off and on, the stock and the tags, the LiveComponent with its JavaScript,
+the language switch, and the presence indicator (`presence.js`), which tells Alice and Bob about each other
+and forgets Alice once she leaves. The CI runs them on every pull request. Locally, they run in the Playwright
+image, against a demo started on port 8091:
+
+```bash
+DEMO_PORT=8091 docker compose up -d --build
+docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/e2e":/work -w /work mcr.microsoft.com/playwright:v1.65.1-noble sh -c 'npm ci && npx playwright test'
+```
+
+The presence tests wait for the heartbeat, every 15 seconds, so they take about half a minute each.
+
+For the recordings of this README, `e2e/record.mjs` plays the main scenario in Chromium, protection off then on (with Alice acknowledging the
 conflict), and records it. Each step
 waits for what it expects to see, so a broken demo fails there instead of producing a misleading video.
 `e2e/live.mjs` does the same with the LiveComponent forms, then adds and removes a tag, in a real browser with the LiveComponent JavaScript

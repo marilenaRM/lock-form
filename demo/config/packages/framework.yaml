@@ -12,6 +12,11 @@ framework:
     translator:
         default_path: '%kernel.project_dir%/translations'
         fallbacks: [en]
+    cache:
+        pools:
+            # Who has a product form open, for the presence indicator; emptied by "Reset the demo".
+            demo.presence:
+                adapter: cache.app
 
 when@test:
     framework:

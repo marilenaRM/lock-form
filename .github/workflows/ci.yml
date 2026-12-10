@@ -49,3 +49,39 @@ jobs:
       - run: php bin/console importmap:install
 
       - run: composer qa
+
+  e2e:
+    name: Demo in a browser
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: demo
+    env:
+      DEMO_PORT: '8091'
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: docker compose up -d --build
+
+      - run: |
+          for attempt in $(seq 1 30); do
+              curl -sf -o /dev/null "http://127.0.0.1:$DEMO_PORT/" && exit 0
+              sleep 2
+          done
+          docker compose logs
+          exit 1
+
+      # The Playwright image ships the browser matching the version pinned in e2e/package.json.
+      - run: >-
+          docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e CI=1
+          -v "$PWD/e2e":/work -w /work mcr.microsoft.com/playwright:v1.65.1-noble
+          sh -c 'npm ci --no-audit --no-fund && npx playwright test'
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            demo/e2e/playwright-report/
+            demo/e2e/test-results/
+          retention-days: 7

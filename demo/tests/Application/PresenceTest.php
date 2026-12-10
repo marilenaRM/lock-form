@@ -41,6 +41,18 @@ final class PresenceTest extends WebTestCase
         self::assertNull($this->beat($this->bob, $bobToken, 'tab-bob')['message'] ?? null);
     }
 
+    public function testResettingTheDemoForgetsWhoWasThere(): void
+    {
+        $aliceToken = $this->tokenOf($this->alice, '/products/1/edit?as=alice');
+        $bobToken = $this->tokenOf($this->bob, '/products/1/edit?as=bob');
+        $this->beat($this->alice, $aliceToken, 'tab-alice');
+
+        $crawler = $this->bob->request('GET', '/');
+        $this->bob->submit($crawler->selectButton('Réinitialiser la démo')->form());
+
+        self::assertSame([], $this->beat($this->bob, $bobToken, 'tab-bob')['others'] ?? null);
+    }
+
     public function testTheLiveFormNamesTheProductItself(): void
     {
         $aliceLive = $this->tokenOf($this->alice, '/products/1/live?as=alice');
