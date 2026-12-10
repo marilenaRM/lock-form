@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 final class TestKernel extends Kernel
 {
@@ -75,13 +76,21 @@ final class TestKernel extends Kernel
             ]]);
             $container->services()->set(HeaderPresenceIdentity::class);
         }
+
+        // The "presence_security" environment keeps the default identity, with the token storage the
+        // security bundle would register.
+        if ('presence_security' === $this->environment) {
+            $container->services()->set('test.presence_pool', ArrayAdapter::class);
+            $container->services()->set('security.token_storage', TokenStorage::class)->public();
+            $container->extension('form_concurrency', ['presence' => ['cache_pool' => 'test.presence_pool']]);
+        }
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->add('article_edit', '/article/edit')->controller('kernel::editArticle');
 
-        if ('presence' === $this->environment) {
+        if (\in_array($this->environment, ['presence', 'presence_security'], true)) {
             $routes->import('@FormConcurrencyBundle/config/routes.php');
         }
     }

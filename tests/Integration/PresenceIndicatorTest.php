@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LockForm\FormConcurrency\Tests\Integration;
 
 use LockForm\FormConcurrency\Presence\PresenceController;
+use LockForm\FormConcurrency\Presence\PresenceToken;
 use LockForm\FormConcurrency\Tests\Fixtures\Article;
 use LockForm\FormConcurrency\Tests\Fixtures\ArticleType;
 use LockForm\FormConcurrency\Tests\Fixtures\Author;
@@ -15,6 +16,9 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class PresenceIndicatorTest extends KernelTestCase
 {
@@ -95,6 +99,35 @@ final class PresenceIndicatorTest extends KernelTestCase
 
         $carol = $this->tokenFor(self::EDIT_PAGE, 'Carol');
         self::assertSame('Alice, Bob modifient aussi cette fiche.', $this->beat($carol, 'tab-carol')['message'] ?? null);
+    }
+
+    public function testSomeoneWithoutANameIsShownAsSomeoneElseUnlessOthersAreNamed(): void
+    {
+        self::bootKernel(['environment' => 'presence']);
+        $alice = $this->tokenFor(self::EDIT_PAGE, 'Alice');
+        $anonymous = $this->tokenFor(self::EDIT_PAGE, '#7');
+
+        $this->beat($anonymous, 'tab-anonymous');
+        self::assertSame(['others' => [null], 'message' => 'Quelqu’un d’autre modifie aussi cette fiche.'], $this->beat($alice, 'tab-alice'));
+
+        $bob = $this->tokenFor(self::EDIT_PAGE, 'Bob');
+        self::assertSame('Alice modifie aussi cette fiche.', $this->beat($bob, 'tab-bob')['message'] ?? null);
+    }
+
+    public function testByDefaultTheLoggedInUserIsTracked(): void
+    {
+        self::bootKernel(['environment' => 'presence_security']);
+        $storage = self::getContainer()->get('security.token_storage');
+        \assert($storage instanceof TokenStorage);
+        $this->onPage(self::EDIT_PAGE, null);
+
+        self::assertArrayNotHasKey('data-concurrency-presence', $this->attributesOf(), 'Nobody is logged in.');
+
+        $storage->setToken(new UsernamePasswordToken(new InMemoryUser('alice@example.com', null), 'main'));
+        $signed = $this->attributesOf()['data-concurrency-presence'] ?? null;
+        self::assertIsString($signed);
+
+        self::assertSame('alice@example.com', PresenceToken::verify($signed, 'test')?->viewer->id);
     }
 
     public function testTheKeyOptionPutsTwoPagesOfTheSameRecordTogether(): void

@@ -9,7 +9,8 @@ use LockForm\FormConcurrency\Presence\PresenceViewer;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Stands in for a login: the viewer is the X-Viewer header, absent for an anonymous visitor.
+ * Stands in for a login: the viewer is the X-Viewer header, absent for an anonymous visitor. A value starting
+ * with "#" is a viewer without a name, such as a user id.
  */
 final class HeaderPresenceIdentity implements PresenceIdentity
 {
@@ -17,6 +18,10 @@ final class HeaderPresenceIdentity implements PresenceIdentity
     {
         $name = $request->headers->get('X-Viewer');
 
-        return null === $name || '' === $name ? null : new PresenceViewer(strtolower($name), $name);
+        if (null === $name || '' === $name) {
+            return null;
+        }
+
+        return str_starts_with($name, '#') ? new PresenceViewer($name) : new PresenceViewer(strtolower($name), $name);
     }
 }
