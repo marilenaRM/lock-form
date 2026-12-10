@@ -2,11 +2,13 @@
     "name": "lock-form-demo-e2e",
     "private": true,
     "type": "module",
-    "description": "Plays the demo scenario in a real browser and records it",
+    "description": "Plays the demo in a real browser: the end-to-end tests, and the recordings of the README",
     "scripts": {
+        "test": "playwright test",
         "record": "node record.mjs"
     },
     "devDependencies": {
+        "@playwright/test": "1.65.1",
         "playwright": "1.65.1"
     }
 }

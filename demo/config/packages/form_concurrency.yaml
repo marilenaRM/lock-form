@@ -5,6 +5,7 @@ form_concurrency:
     presence:
         enabled: true
         identity: App\Presence\DemoPresenceIdentity
+        cache_pool: demo.presence
 
 when@test:
     form_concurrency:
