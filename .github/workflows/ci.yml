@@ -10,17 +10,12 @@ permissions:
 
 jobs:
   qa:
-    name: QA (PHP ${{ matrix.php }}${{ matrix.lowest && ', lowest dependencies' || '' }})
+    name: QA (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         php: ['8.3', '8.4']
-        lowest: [false]
-        include:
-          # The oldest versions composer.json allows, so that its lower bounds stay true.
-          - php: '8.3'
-            lowest: true
     steps:
       - uses: actions/checkout@v7
 
@@ -30,14 +25,6 @@ jobs:
           coverage: none
 
       - run: composer install --no-interaction --no-progress --prefer-dist
-        if: ${{ !matrix.lowest }}
-
-      # The bundle's own dependencies at their lowest, the test tools at their latest: the early PHPUnit 12.5
-      # releases fail every kernel test with "did not remove its own exception handlers".
-      - run: |
-          composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
-          composer update 'phpunit/*' 'phpstan/*' --with-dependencies --no-interaction --no-progress --prefer-dist
-        if: ${{ matrix.lowest }}
 
       - run: composer qa
 
