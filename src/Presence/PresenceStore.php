@@ -14,6 +14,12 @@ use Psr\Cache\CacheItemPoolInterface;
  */
 final readonly class PresenceStore
 {
+    /** More tabs on one record than anyone keeps open by hand. */
+    public const int MAX_TABS_PER_VIEWER = 20;
+
+    /** Bounds the item even when viewers are cheap to make, as with an identity per session. */
+    public const int MAX_TABS_PER_RECORD = 200;
+
     /**
      * @param int $ttl seconds after its last heartbeat before a tab is considered closed
      */
@@ -34,6 +40,8 @@ final readonly class PresenceStore
         $item = $this->pool->getItem(self::itemKey($key));
         $tabs = self::alive($item->isHit() ? $item->get() : null, $now);
         $tabs[$tab] = ['viewer' => $viewer->id, 'name' => $viewer->name, 'expires' => $now + $this->ttl];
+        $tabs = self::withoutOldest($tabs, $tab, self::MAX_TABS_PER_VIEWER, static fn (array $entry): bool => $entry['viewer'] === $viewer->id);
+        $tabs = self::withoutOldest($tabs, $tab, self::MAX_TABS_PER_RECORD, static fn (): bool => true);
 
         $this->pool->save($item->set($tabs)->expiresAfter($this->ttl));
 
@@ -65,6 +73,30 @@ final readonly class PresenceStore
         } else {
             $this->pool->save($item->set($tabs)->expiresAfter($this->ttl));
         }
+    }
+
+    /**
+     * Tab ids come from the browser: without a bound, one valid token posting new ids would grow the item until the
+     * TTL. Each viewer keeps a few tabs, so that one person cannot push the others out, and the record keeps a few
+     * more in all. The oldest go first.
+     *
+     * @param array<string, array{viewer: string, name: ?string, expires: int}> $tabs
+     * @param \Closure(array{viewer: string, name: ?string, expires: int}): bool $counted the tabs the bound applies to
+     *
+     * @return array<string, array{viewer: string, name: ?string, expires: int}>
+     */
+    private static function withoutOldest(array $tabs, string $current, int $max, \Closure $counted): array
+    {
+        // The tab beating now is kept whatever the order: only its siblings can go.
+        $siblings = array_filter($tabs, static fn (array $entry, int|string $tab): bool => (string) $tab !== $current && $counted($entry), \ARRAY_FILTER_USE_BOTH);
+        $extra = \count($siblings) + 1 - $max;
+        if ($extra <= 0) {
+            return $tabs;
+        }
+
+        uasort($siblings, static fn (array $a, array $b): int => $a['expires'] <=> $b['expires']);
+
+        return array_diff_key($tabs, \array_slice($siblings, 0, $extra, true));
     }
 
     /**

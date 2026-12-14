@@ -90,6 +90,44 @@ final class PresenceStoreTest extends TestCase
         self::assertSame([null], self::names($this->store->heartbeat(self::RECORD, $this->bob, 'tab-b', 1001)));
     }
 
+    public function testTheTabsOfOneViewerAreBoundedOldestFirst(): void
+    {
+        for ($i = 0; $i <= PresenceStore::MAX_TABS_PER_VIEWER; ++$i) {
+            // Numeric ids too: the browser may send one, and it becomes an integer key.
+            $this->store->heartbeat(self::RECORD, $this->alice, (string) $i, 1000 + $i);
+        }
+        for ($i = 1; $i <= PresenceStore::MAX_TABS_PER_VIEWER; ++$i) {
+            $this->store->leave(self::RECORD, (string) $i, 1021);
+        }
+
+        self::assertSame([], $this->store->heartbeat(self::RECORD, $this->bob, 'tab-b', 1022), 'Her oldest tab was forgotten when she opened one too many.');
+    }
+
+    public function testTheTabsOfARecordAreBoundedOldestFirst(): void
+    {
+        for ($i = 0; $i < PresenceStore::MAX_TABS_PER_RECORD; ++$i) {
+            // An identity per session: each request can be a new viewer.
+            $this->store->heartbeat(self::RECORD, new PresenceViewer('session-'.$i), 'tab-'.$i, 1000);
+        }
+
+        $others = $this->store->heartbeat(self::RECORD, $this->bob, 'tab-b', 1001);
+
+        self::assertCount(PresenceStore::MAX_TABS_PER_RECORD - 1, $others);
+        self::assertNotContains('session-0', array_map(static fn (PresenceViewer $viewer): string => $viewer->id, $others));
+    }
+
+    public function testTheTabBeatingNowIsNeverTheOneDropped(): void
+    {
+        for ($i = 0; $i < PresenceStore::MAX_TABS_PER_VIEWER; ++$i) {
+            $this->store->heartbeat(self::RECORD, $this->alice, 'tab-'.$i, 1000);
+        }
+        $this->store->heartbeat(self::RECORD, $this->alice, 'tab-new', 1000);
+
+        self::assertSame(['Alice'], self::names($this->store->heartbeat(self::RECORD, $this->bob, 'tab-b', 1001)));
+        $this->store->leave(self::RECORD, 'tab-new', 1002);
+        self::assertSame(['Alice'], self::names($this->store->heartbeat(self::RECORD, $this->bob, 'tab-b', 1003)), 'Her other kept tabs still count.');
+    }
+
     /**
      * @param list<PresenceViewer> $viewers
      *

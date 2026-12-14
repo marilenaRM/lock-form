@@ -62,6 +62,18 @@ final class ConcurrencyTypeExtensionTest extends TestCase
         self::assertArrayNotHasKey('_concurrency_token', $view->children['author']->children);
     }
 
+    public function testTheStandaloneExtensionCanRenameTheToken(): void
+    {
+        $factory = Forms::createFormFactoryBuilder()
+            ->addExtension(new FormConcurrencyExtension('test-secret', fieldName: '_version'))
+            ->getFormFactory();
+
+        $view = $factory->create(ArticleType::class, $this->store->load())->createView();
+
+        self::assertArrayHasKey('_version', $view->children);
+        self::assertArrayNotHasKey('_concurrency_token', $view->children);
+    }
+
     public function testASubmissionOnAnUnchangedRecordIsAccepted(): void
     {
         $payload = FormRoundTrip::payloadOf($this->openForm());
