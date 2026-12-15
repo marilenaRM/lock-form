@@ -22,11 +22,12 @@ final class FormConcurrencyExtension extends AbstractExtension
         private readonly bool $defaultEnabled = true,
         private readonly ?EventDispatcherInterface $dispatcher = null,
         private readonly ConflictDetector $detector = new FingerprintConflictDetector(),
+        private readonly string $fieldName = '_concurrency_token',
     ) {
     }
 
     protected function loadTypeExtensions(): array
     {
-        return [new ConcurrencyTypeExtension($this->secret, $this->translator, $this->defaultEnabled, dispatcher: $this->dispatcher, detector: $this->detector)];
+        return [new ConcurrencyTypeExtension($this->secret, $this->translator, $this->defaultEnabled, $this->fieldName, dispatcher: $this->dispatcher, detector: $this->detector)];
     }
 }

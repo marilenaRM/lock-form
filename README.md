@@ -1,6 +1,6 @@
 # Form concurrency protection
 
-Prototype. Detects that a record changed between the moment a form was displayed and the moment it was
+Detects that a record changed between the moment a form was displayed and the moment it was
 submitted, so that a user does not silently overwrite someone else's changes. It works like the CSRF
 protection: a hidden token is added to every root form and checked on submit, with no change to form types
 and no dependency on Doctrine.
@@ -18,7 +18,7 @@ side by side: `cd demo && docker compose up --build`.
 composer require lock-form/form-concurrency
 ```
 
-It needs PHP 8.3 or later and Symfony 7.4.24 or later. In an application using Symfony Flex the bundle is
+It runs on the PHP and Symfony versions that `composer.json` allows. In an application using Symfony Flex the bundle is
 enabled for you; otherwise, add it to `config/bundles.php` as shown below.
 
 ## Usage
@@ -43,6 +43,18 @@ nothing: if no other field is, the save goes through without the box. The box is
     {{ form_row(form._concurrency_token_acknowledged) }}
 {% endif %}
 ```
+
+> [!WARNING]
+> Installing the bundle protects every existing root form at once, like CSRF. A form that is submitted without
+> being rendered first carries no token and is refused from then on: an API endpoint calling
+> `$form->submit($payload)`, an import or a command that fills a form, a functional test that posts an array.
+> Turn the protection off on those forms, as you would `csrf_protection`:
+>
+> ```php
+> $this->createForm(ArticleType::class, $article, ['concurrency_protection' => false]);
+> ```
+>
+> For tests, see [In functional tests](#in-functional-tests).
 
 It works the same way in a LiveComponent using `ComponentWithFormTrait`, as long as the edited record is a
 `LiveProp` (reloaded from the database on every request).
@@ -144,7 +156,8 @@ $factory = Forms::createFormFactoryBuilder()
     ->getFormFactory();
 ```
 
-Pass `dispatcher: $eventDispatcher` to `FormConcurrencyExtension` to get the conflict event there too.
+Pass `dispatcher: $eventDispatcher` to `FormConcurrencyExtension` to get the conflict event there too, and
+`fieldName: '_version'` to rename the hidden field.
 
 ### Changing what counts as a conflict
 
@@ -231,7 +244,8 @@ There is no universal threshold: these figures are a starting point to discuss, 
 
 ### Turning it on
 
-It is off by default. Off, the bundle registers no service and no route, and renders nothing more.
+It is off by default. Off, it adds no route and no heartbeat, and renders nothing more: only its two form options exist, so
+that forms setting them work either way.
 
 ```yaml
 # config/packages/form_concurrency.yaml
@@ -308,6 +322,9 @@ pose as someone else.
 
 - The list is kept in one cache item per record. Two heartbeats at the same instant can drop one tab until its
   next heartbeat: fine for a hint, which is all this is.
+- A record keeps a bounded number of tabs, `PresenceStore::MAX_TABS_PER_VIEWER` per person and
+  `PresenceStore::MAX_TABS_PER_RECORD` in all; past that, the oldest are forgotten. This bounds the cache item
+  against a page that would post new tab ids in a loop.
 - A tab that disappears without a word (crash, lost network) stays listed for up to `ttl` seconds. Browsers slow
   down the timers of background tabs to about one a minute, hence the 90 s default: lower it and people who
   only switched tabs flicker out.

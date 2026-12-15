@@ -10,23 +10,33 @@ permissions:
 
 jobs:
   qa:
-    name: QA (PHP ${{ matrix.php }}${{ matrix.lowest && ', lowest dependencies' || '' }})
+    name: QA (PHP ${{ matrix.php }}${{ matrix.symfony && format(', Symfony {0}', matrix.symfony) || '' }}${{ matrix.lowest && ', lowest dependencies' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         php: ['8.3', '8.4']
+        symfony: ['']
         lowest: [false]
         include:
           # The oldest versions composer.json allows, so that its lower bounds stay true.
           - php: '8.3'
             lowest: true
+          # The newer Symfony major composer.json allows, which needs a newer PHP than the jobs above.
+          - php: '8.4'
+            symfony: '8.*'
+          - php: '8.5'
+            symfony: '8.*'
+    env:
+      # Read by Symfony Flex: keeps every symfony/* package on that major.
+      SYMFONY_REQUIRE: ${{ matrix.symfony || '7.*' }}
     steps:
       - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
+          tools: flex
           coverage: none
 
       - run: composer install --no-interaction --no-progress --prefer-dist

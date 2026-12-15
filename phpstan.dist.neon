@@ -7,3 +7,14 @@ parameters:
         - src
         - tests
     tmpDir: .phpstan.cache
+    ignoreErrors:
+        # Form::getErrors() yields FormError|FormErrorIterator on Symfony 7 and FormError only on Symfony 8:
+        # the narrowing the tests need on 7 is redundant on 8.
+        -
+            identifier: instanceof.alwaysTrue
+            path: tests/*
+            reportUnmatched: false
+        -
+            identifier: function.alreadyNarrowedType
+            path: tests/*
+            reportUnmatched: false

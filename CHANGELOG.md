@@ -15,3 +15,6 @@ All notable changes to this project are documented in this file. The format foll
 - A stateless `ConflictDetector` service, decoratable to change what counts as a conflict.
 - `test_bypass`, to accept every submission in functional tests.
 - Optional presence indicator ("someone else is editing this record"), under `presence`.
+- Support for the latest Symfony major, alongside the long-term-support one.
+- `fieldName` argument of `FormConcurrencyExtension`, to rename the hidden field outside a Symfony application.
+- The presence indicator keeps a bounded number of tabs per person and per record.
