@@ -26,12 +26,12 @@
         "php": ">=8.3",
         "symfony/config": "^7.4.24 || ^8.0",
         "symfony/dependency-injection": "^7.4.24 || ^8.0",
-        "symfony/event-dispatcher": "^7.4.24 || ^8.0",
+        "symfony/event-dispatcher": "^7.4 || ^8.0",
         "symfony/event-dispatcher-contracts": "^3.5",
         "symfony/form": "^7.4.24 || ^8.0",
-        "symfony/http-foundation": "^7.4.24 || ^8.0",
+        "symfony/http-foundation": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4.24 || ^8.0",
-        "symfony/options-resolver": "^7.4.24 || ^8.0",
+        "symfony/options-resolver": "^7.4 || ^8.0",
         "symfony/translation-contracts": "^3.5"
     },
     "require-dev": {
